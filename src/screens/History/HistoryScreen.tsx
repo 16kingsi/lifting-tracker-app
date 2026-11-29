@@ -4,45 +4,53 @@ import { loadHistory } from '../../db/queries';
 import { useData } from '../../db/useData';
 import { formatMonth } from '../../lib/format';
 import { replaceScreen } from '../../router';
+import { ConsistencyView } from './ConsistencyView';
 import { ExerciseList } from './ExerciseList';
 import { forgetRememberedCard, takeRememberedCard } from './openCard';
 import { SessionCard } from './SessionCard';
 import './history.css';
 
-// History has two pages: workouts, newest first (/history, or /history/<id> to show
-// that workout open), and exercises (/history/exercises).
+// History has three pages: workouts, newest first (/history, or /history/<id> to show
+// that workout open), exercises (/history/exercises) and how often you train
+// (/history/consistency).
+const VIEWS = [
+  { detail: null, path: '/history', label: 'Workouts' },
+  { detail: 'exercises', path: '/history/exercises', label: 'Exercises' },
+  { detail: 'consistency', path: '/history/consistency', label: 'Consistency' },
+];
+
 export function HistoryScreen({ detail }: { detail: string | null }) {
-  const showExercises = detail === EXERCISES;
+  const view = VIEWS.find((v) => v.detail === detail) ?? VIEWS[0];
 
   return (
     <>
       <header className="page-header">
         <h1 className="page-header__title">History</h1>
         <div role="tablist" aria-label="History by" className="page-tabs">
-          <button
-            role="tab"
-            aria-selected={!showExercises}
-            className="page-tabs__tab"
-            onClick={() => showExercises && replaceScreen('/history')}
-          >
-            Workouts
-          </button>
-          <button
-            role="tab"
-            aria-selected={showExercises}
-            className="page-tabs__tab"
-            onClick={() => !showExercises && replaceScreen(`/history/${EXERCISES}`)}
-          >
-            Exercises
-          </button>
+          {VIEWS.map((v) => (
+            <button
+              key={v.label}
+              role="tab"
+              aria-selected={v === view}
+              className="page-tabs__tab"
+              onClick={() => v !== view && replaceScreen(v.path)}
+            >
+              {v.label}
+            </button>
+          ))}
         </div>
       </header>
-      {showExercises ? <ExerciseList /> : <WorkoutList openId={detail} />}
+      {view.detail === 'exercises' ? (
+        <ExerciseList />
+      ) : view.detail === 'consistency' ? (
+        <ConsistencyView />
+      ) : (
+        <WorkoutList openId={detail} />
+      )}
     </>
   );
 }
 
-const EXERCISES = 'exercises';
 
 // `openId` is the workout to show open first, such as the one just finished.
 function WorkoutList({ openId }: { openId: string | null }) {

@@ -263,3 +263,108 @@ button.exercise-row {
   color: var(--text-soft);
   font-size: 13px;
 }
+
+/* Consistency page */
+.consistency {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 16px 16px;
+}
+
+.consistency .progress__hero-unit {
+  font-family: var(--font-sans);
+  font-weight: 500;
+}
+
+.consistency .progress__change {
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.calendar__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 10px 12px;
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.calendar__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 4px;
+  table-layout: fixed;
+}
+
+.calendar__table th {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.calendar__table abbr {
+  text-decoration: none;
+}
+
+.calendar__table th.calendar__week {
+  width: 52px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.calendar__table td {
+  padding: 0;
+}
+
+.calendar__day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--surface-raised);
+  color: var(--on-accent);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.calendar__day--done {
+  background: var(--accent);
+}
+
+.calendar__day--today {
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+.calendar__day--future {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.calendar__key {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 0 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.calendar__swatch {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--accent);
+}

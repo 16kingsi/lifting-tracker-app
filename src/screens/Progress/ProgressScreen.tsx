@@ -9,6 +9,7 @@ import {
   estimateOneRepMax,
   formatChange,
   formatValue,
+  isPounds,
   METRIC_NAMES,
   metricsFor,
   pointsInRange,
@@ -65,7 +66,7 @@ function ProgressBody({ data }: { data: ProgressData }) {
   const found = points.findIndex((p) => p.sessionId === selectedId);
   const selected = found >= 0 ? found : points.length - 1;
   const point = points[selected];
-  const isWeight = metric === 'top' || metric === 'e1rm';
+  const isWeight = isPounds(metric);
 
   const todayNote = inProgressSets > 0 && (
     <p className="progress__note">
@@ -160,6 +161,12 @@ function ProgressBody({ data }: { data: ProgressData }) {
         </div>
       </section>
 
+      {metric === 'volume' && (
+        <p className="progress__note">
+          Volume adds up reps × weight over every set, so more reps at the same weight shows as
+          progress.
+        </p>
+      )}
       {todayNote}
 
       <section className="progress__past">
@@ -172,6 +179,7 @@ function ProgressBody({ data }: { data: ProgressData }) {
               session={session}
               sets={sets.filter((s) => s.sessionId === session.id).sort((a, b) => a.order - b.order)}
               metric={metric}
+              value={allPoints.find((p) => p.sessionId === session.id)?.value}
             />
           ))}
       </section>
@@ -179,7 +187,22 @@ function ProgressBody({ data }: { data: ProgressData }) {
   );
 }
 
-function PastSession({ session, sets, metric }: { session: Session; sets: LoggedSet[]; metric: Metric }) {
+interface PastSessionProps {
+  session: Session;
+  sets: LoggedSet[];
+  metric: Metric;
+  value: number | undefined; // this workout's value for the chosen metric
+}
+
+const PAST_PREFIX: Partial<Record<Metric, string>> = {
+  volume: 'Vol',
+  reps: 'Best',
+  hold: 'Best',
+  totalReps: 'Total',
+  totalTime: 'Total',
+};
+
+function PastSession({ session, sets, metric, value }: PastSessionProps) {
   const lifts = sets.filter((s) => s.kind === 'weight');
   const kgLifts = lifts.filter((s) => s.weightUnit === 'kg');
   const notes = [...new Set(sets.map((s) => s.note).filter(Boolean))];
@@ -191,13 +214,14 @@ function PastSession({ session, sets, metric }: { session: Session; sets: Logged
       : null;
   const sub = [kgText, ...notes.map((n) => `“${n}”`)].filter(Boolean).join(' · ');
 
+  // As in the mockup, the weight charts show each workout's 1RM here. The others show
+  // the workout's value for the chosen chart.
   let best = '';
   if (metric === 'top' || metric === 'e1rm') {
     const max = Math.max(...lifts.map((s) => estimateOneRepMax(toLb(s.weightValue, s.weightUnit), s.reps)));
     if (max > 0) best = `1RM ${Math.round(max)}`;
-  } else if (metric === 'hold' || metric === 'reps') {
-    const values = sets.map((s) => (s.kind === 'timed' ? s.durationSec : s.reps));
-    if (values.length) best = `Best ${formatValue(metric, Math.max(...values)).number}`;
+  } else if (value !== undefined) {
+    best = `${PAST_PREFIX[metric]} ${formatValue(metric, value).number}`;
   }
 
   return (

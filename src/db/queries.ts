@@ -221,3 +221,9 @@ export async function loadExerciseList(): Promise<ExerciseSummary[]> {
   ]);
   return summarizeExercises(exercises, sessions, sets, templates);
 }
+
+// When each finished workout happened, for the Consistency page in History.
+export async function loadWorkoutDates(): Promise<number[]> {
+  const sessions = await db.sessions.toArray();
+  return sessions.filter((s) => s.finishedAt !== null).map((s) => s.finishedAt as number);
+}

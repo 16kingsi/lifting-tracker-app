@@ -1,7 +1,7 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { niceScale } from '../../lib/chartScale';
 import { formatDuration, formatShortDate } from '../../lib/format';
-import { formatValue, METRIC_NAMES, type Metric, type ProgressPoint } from '../../lib/progress';
+import { formatValue, isPounds, isTime, METRIC_NAMES, type Metric, type ProgressPoint } from '../../lib/progress';
 import { formatLb } from '../../lib/units';
 
 // A hand-drawn SVG line chart. The drawing is 330 × 186 units and scales to fit the
@@ -11,7 +11,9 @@ const HEIGHT = 186;
 const PLOT_TOP = 10;
 const PLOT_BOTTOM = 160;
 const PLOT_RIGHT = 326;
-const MAX_MARKERS = 40; // more dots than this would blur together, so just draw the line
+// More dots than this would run together, so the line is drawn on its own. Dots for
+// sets logged in kg, and for the chosen workout, are always drawn.
+const MAX_MARKERS = 24;
 
 interface ProgressChartProps {
   points: ProgressPoint[]; // oldest first, at least one
@@ -22,9 +24,8 @@ interface ProgressChartProps {
 
 export function ProgressChart({ points, metric, selected, onSelect }: ProgressChartProps) {
   const values = points.map((p) => p.value);
-  const scale = niceScale(Math.min(...values), Math.max(...values), 4, metric === 'hold');
-  const tickText = (v: number) =>
-    metric === 'hold' ? formatDuration(v) : metric === 'reps' ? String(v) : formatLb(v);
+  const scale = niceScale(Math.min(...values), Math.max(...values), 4, isTime(metric));
+  const tickText = (v: number) => (isTime(metric) ? formatDuration(v) : formatLb(v));
 
   // Room on the left for the longest tick label, at about 7 units per character.
   const plotLeft = Math.max(...scale.ticks.map((t) => tickText(t).length)) * 7 + 6;
@@ -72,7 +73,7 @@ export function ProgressChart({ points, metric, selected, onSelect }: ProgressCh
     return `${number}${unit ? ` ${unit}` : ''}`;
   };
   const summary =
-    `${METRIC_NAMES[metric].label}${metric === 'top' || metric === 'e1rm' ? ' in pounds' : ''}, ` +
+    `${METRIC_NAMES[metric].label}${isPounds(metric) ? ' in pounds' : ''}, ` +
     `${formatShortDate(first)} to ${formatShortDate(last)}, ` +
     `from ${describe(points[0])} to ${describe(points[points.length - 1])}. ` +
     'Use the left and right arrow keys to read each workout.';
@@ -121,7 +122,7 @@ export function ProgressChart({ points, metric, selected, onSelect }: ProgressCh
       <path className="chart__line" d={line} />
 
       {points.map((p, i) =>
-        points.length <= MAX_MARKERS || i === selected ? (
+        points.length <= MAX_MARKERS || i === selected || p.loggedInKg ? (
           <circle
             key={p.sessionId}
             className={`chart__dot ${p.loggedInKg ? 'chart__dot--kg' : ''}`}

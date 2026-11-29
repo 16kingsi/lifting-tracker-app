@@ -28,15 +28,15 @@ function hold(sessionId: string, durationSec: number): LoggedSet {
 
 describe('metricsFor', () => {
   it('offers top set and 1RM for weighted lifts', () => {
-    expect(metricsFor('weight', [lift('a', 8, 95)])).toEqual(['top', 'e1rm']);
+    expect(metricsFor('weight', [lift('a', 8, 95)])).toEqual(['top', 'e1rm', 'volume']);
   });
 
   it('offers most reps when nothing has had weight', () => {
-    expect(metricsFor('weight', [lift('a', 12, 0)])).toEqual(['reps']);
+    expect(metricsFor('weight', [lift('a', 12, 0)])).toEqual(['reps', 'totalReps']);
   });
 
   it('offers longest hold for timed exercises', () => {
-    expect(metricsFor('timed', [])).toEqual(['hold']);
+    expect(metricsFor('timed', [])).toEqual(['hold', 'totalTime']);
   });
 });
 
@@ -101,5 +101,28 @@ describe('formatValue and formatChange', () => {
     expect(formatChange('top', 95, 90)).toBe('−5 lb');
     expect(formatChange('hold', 30, 45)).toBe('+0:15');
     expect(formatChange('top', 95, 95)).toBeNull();
+  });
+});
+
+describe('adding-up metrics', () => {
+  const sessions = [session('before', 1 * DAY), session('after', 2 * DAY)];
+
+  it('shows more reps at the same weight as more volume', () => {
+    const sets = [10, 8, 6].map((r) => lift('before', r, 50)).concat([10, 10, 10].map((r) => lift('after', r, 50)));
+    expect(progressPoints(sessions, sets, 'top').map((p) => p.value)).toEqual([50, 50]);
+    expect(progressPoints(sessions, sets, 'volume').map((p) => p.value)).toEqual([1200, 1500]);
+    expect(formatChange('volume', 1200, 1500)).toBe('+300 lb');
+  });
+
+  it('works out volume in pounds and marks kg', () => {
+    const points = progressPoints(sessions, [lift('before', 10, 20, 'kg'), lift('before', 10, 20)], 'volume');
+    expect(points[0].value).toBeCloseTo(640.92, 2);
+    expect(points[0].loggedInKg).toBe(true);
+    expect(formatValue('volume', 12345.6)).toEqual({ number: '12,346', unit: 'lb' });
+  });
+
+  it('adds up reps and hold time', () => {
+    expect(progressPoints(sessions, [lift('before', 12, 0), lift('before', 9, 0)], 'totalReps')[0].value).toBe(21);
+    expect(progressPoints(sessions, [hold('after', 45), hold('after', 40)], 'totalTime')[0].value).toBe(85);
   });
 });
